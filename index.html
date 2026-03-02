@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lucid Studio - 专业级本地图片压缩</title>
+    <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 JSZip 用于纯前端打包 ZIP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
@@ -43,61 +46,39 @@
             overflow-y: scroll;
         }
 
-        /* 🎯 极其考究的创意微交互滑块 (完全定制DOM实现完美阻尼与动画) */
-        
-        /* 轨道底座：内凹的类 3D 质感 */
+        /* 🎯 极其考究的创意微交互滑块 */
         .magic-track {
             box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(226, 232, 240, 0.5);
             background-color: #F1F5F9;
         }
-        
-        /* 动态填充：现代化的鲜艳渐变 */
         .magic-fill {
             background: linear-gradient(90deg, #60A5FA 0%, #6366F1 50%, #8B5CF6 100%);
             box-shadow: 0 0 8px rgba(99, 102, 241, 0.4);
             border-radius: 99px;
             transition: width 0.1s ease;
         }
-
-        /* 滑块本体：纯白、带阴影、物理阻尼弹簧过渡 */
-        #magic-thumb {
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); /* 苹果经典的弹簧动画曲线 */
-        }
-        
-        /* 内部元素的过渡 */
+        #magic-thumb { transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .magic-grip { transition: all 0.3s ease; }
         #magic-val { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-        /* ✨ 灵动交互：悬浮时微微放大 */
         .peer:hover + div #magic-thumb {
             transform: translate(-50%, -50%) scale(1.08);
             box-shadow: 0 6px 14px -2px rgba(99, 102, 241, 0.2);
             border-color: #C7D2FE;
         }
 
-        /* ✨ 灵动交互 (Wow Moment)：按下拖动时，瞬间拉伸为胶囊，并显现出数值！ */
         .peer:active + div #magic-thumb {
-            width: 48px; /* 从 28px 的圆点横向拉伸为 48px 的胶囊 */
+            width: 48px; 
             border-color: #8B5CF6;
             box-shadow: 0 8px 20px -2px rgba(139, 92, 246, 0.3);
         }
-        /* 拖动时，防滑纹理缩小并消失 */
-        .peer:active + div .magic-grip {
-            opacity: 0;
-            transform: scale(0.5);
-        }
-        /* 拖动时，隐藏的数字从内部浮现并放大 */
-        .peer:active + div #magic-val {
-            opacity: 1;
-            transform: scale(1);
-        }
+        .peer:active + div .magic-grip { opacity: 0; transform: scale(0.5); }
+        .peer:active + div #magic-val { opacity: 1; transform: scale(1); }
 
-        /* 左右两端的图标，拖动时高亮亮起 */
         .peer:active ~ .icon-left { color: #60A5FA; transform: scale(1.1); }
         .peer:active ~ .icon-right { color: #8B5CF6; transform: scale(1.1); }
         .slider-icon { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-        /* 原有的一些状态特效保留 */
         .shimmer-text {
             background: linear-gradient(90deg, #94A3B8 0%, #0F172A 50%, #94A3B8 100%);
             background-size: 200% auto;
@@ -159,6 +140,7 @@
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                 </div>
                 <h3 class="text-[16px] font-semibold text-textMain mb-1">点击或将图片拖拽至此</h3>
+                <!-- 更新了文案：最大 100MB -->
                 <p class="text-[13px] text-textMuted">支持 JPG, PNG (单次最多 10 张，单图最大 100MB)</p>
             </div>
             <div id="error-message" class="text-red-500 bg-red-50 px-4 py-3 rounded-xl text-[13px] mt-4 text-center hidden font-medium border border-red-100"></div>
@@ -168,68 +150,40 @@
             
             <div class="bg-surface rounded-2xl shadow-panel border border-borderLight p-6 sm:p-7 flex flex-col md:flex-row items-center justify-between gap-8 relative">
                 
-                <!-- 左侧：压缩强度控制区 (干净、充满设计细节) -->
                 <div class="w-full md:flex-1 flex flex-col gap-5">
-                    
                     <div class="flex justify-between items-center">
                         <label class="text-[15px] font-bold text-textMain flex items-center gap-2">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                             压缩强度
                         </label>
-                        <!-- 这里的百分比被我移除了，因为当你拖动滑块时，百分比会在滑块内部惊艳登场！ -->
                         <span id="status-text" class="text-[12px] font-medium text-indigo-600 bg-indigo-50 px-2 py-1 rounded transition-colors tracking-wide">均衡优化</span>
                     </div>
                     
-                    <!-- 🎯 【重绘的红框区域】：两端带图标的胶囊变形滑块组件 -->
                     <div class="flex items-center gap-4 w-full bg-slate-50/50 p-3 rounded-2xl border border-slate-100/80">
+                        <svg class="slider-icon icon-left w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                         
-                        <!-- 左图标：高清图片 (拖动时变蓝) -->
-                        <svg class="slider-icon icon-left w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                            <polyline points="21 15 16 10 5 21"></polyline>
-                        </svg>
-                        
-                        <!-- ✨ 核心 DOM 结构：完全隐藏原生，自定义渲染层 -->
                         <div class="relative w-full h-10 flex items-center group cursor-pointer">
-                            <!-- 透明的原生滑块 (承接完美的触摸逻辑) -->
                             <input type="range" id="compression-slider" class="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" min="0" max="100" value="47">
-                            
-                            <!-- 视觉层 -->
                             <div class="w-full relative pointer-events-none px-[14px]">
-                                <!-- 1. 内凹圆润轨道 -->
                                 <div class="w-full h-[8px] magic-track rounded-full overflow-hidden">
-                                    <!-- 2. 鲜艳的渐变填充区 -->
                                     <div id="magic-fill" class="h-full magic-fill" style="width: 47%;"></div>
                                 </div>
-                                
-                                <!-- 3. 会呼吸的胶囊滑块 (通过左右偏移完美追踪原生触点) -->
                                 <div id="magic-thumb" class="absolute top-1/2 -translate-y-1/2 w-7 h-7 bg-white rounded-full border border-slate-200 flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.08),_0_0_0_1px_rgba(255,255,255,1)]" style="left: calc(47%); transform: translate(-50%, -50%);">
-                                    
-                                    <!-- 默认显示的防滑抓手 -->
                                     <div class="magic-grip absolute inset-0 flex items-center justify-center gap-[3px]">
                                         <div class="w-0.5 h-3 bg-slate-300 rounded-full"></div>
                                         <div class="w-0.5 h-3 bg-slate-300 rounded-full"></div>
                                     </div>
-                                    
-                                    <!-- 拖动时浮现的百分比数值 -->
                                     <span id="magic-val" class="absolute font-mono text-[12px] font-bold text-indigo-600 opacity-0 scale-50">47</span>
                                 </div>
                             </div>
                         </div>
                         
-                        <!-- 右图标：羽毛 (拖动时变紫) -->
-                        <svg class="slider-icon icon-right w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
-                            <line x1="16" y1="8" x2="2" y2="22"></line>
-                            <line x1="17.5" y1="15" x2="9" y2="15"></line>
-                        </svg>
+                        <svg class="slider-icon icon-right w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path><line x1="16" y1="8" x2="2" y2="22"></line><line x1="17.5" y1="15" x2="9" y2="15"></line></svg>
                     </div>
                 </div>
 
                 <div class="hidden md:block w-px h-14 bg-gray-200"></div>
 
-                <!-- 右侧：深色“继续添加”按钮 -->
                 <div class="w-full md:w-auto flex shrink-0 justify-end md:justify-center pl-2">
                     <button id="add-more-btn" class="spring-click w-full md:w-auto bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors duration-200 px-6 py-3 rounded-xl font-medium text-[14px] flex items-center justify-center gap-2 shadow-btn">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -238,7 +192,6 @@
                 </div>
             </div>
 
-            <!-- 文件列表头部 -->
             <div class="flex items-center justify-between px-2 mt-2">
                 <h3 class="text-[15px] font-bold text-textMain flex items-center gap-2">
                     处理队列 <span id="file-count" class="text-textSecondary font-normal text-[12px]">0 / 10</span>
@@ -248,7 +201,6 @@
                 </button>
             </div>
 
-            <!-- 文件列表卡片 -->
             <div id="file-list" class="flex flex-col gap-3 max-h-[500px] overflow-y-auto custom-scrollbar pb-4 pr-2">
                 <!-- Cards injected via JS -->
             </div>
@@ -256,7 +208,7 @@
             <div class="flex justify-center pt-2 pb-12">
                 <button id="download-all-btn" class="spring-click bg-primary text-white hover:bg-black px-10 py-3.5 rounded-2xl font-semibold text-[15px] flex items-center gap-2.5 shadow-btn hidden">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    打包下载全部
+                    打包下载全部 (ZIP)
                 </button>
             </div>
         </section>
@@ -268,7 +220,6 @@
             const fileListContainer = document.getElementById('file-list'), workspace = document.getElementById('workspace'), uploadSection = document.getElementById('upload-section');
             const downloadAllBtn = document.getElementById('download-all-btn');
             
-            // 创意胶囊滑块 DOM
             const compressionSlider = document.getElementById('compression-slider');
             const magicFill = document.getElementById('magic-fill');
             const magicThumb = document.getElementById('magic-thumb');
@@ -276,19 +227,14 @@
             const statusText = document.getElementById('status-text');
 
             let filesData = [];
+            // 更新限制规则：最高 10 张，单图最大 100MB
             const MAX_FILES = 10, MAX_SIZE_MB = 100;
 
-            // ✨ JS 驱动的交互与视觉更新
             const updateSliderVisuals = (val) => {
-                // 更新填充轨道的宽度
                 magicFill.style.width = `${val}%`;
-                // 更新隐藏在内部的数值
                 magicVal.textContent = val; 
-                
-                // 完美追踪机制：得益于 HTML 结构里的 px-[14px]，这里的百分比能完美对齐中心
                 magicThumb.style.left = `calc(${val}%)`;
 
-                // 动态色彩体系
                 let v = parseInt(val);
                 if (v < 30) {
                     statusText.textContent = "无损优先";
@@ -399,12 +345,12 @@
                         <div class="flex flex-col min-w-0 flex-1 justify-center gap-1">
                             <span class="text-[14px] font-medium text-textMain truncate">${item.name}</span>
                             <div class="flex items-center gap-2 text-[12px] text-textSecondary status-text">
-                                <span class="shimmer-text">引擎处理中...</span>
+                                <span class="shimmer-text">正在处理...</span>
                             </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                        <button class="spring-click dl-btn w-8 h-8 rounded-full bg-gray-50 text-textMain hover:bg-[#0F172A] hover:text-white transition-colors flex items-center justify-center border border-gray-200" title="下载">
+                        <button class="spring-click dl-btn w-8 h-8 rounded-full bg-gray-50 text-textMain hover:bg-[#0F172A] hover:text-white transition-colors flex items-center justify-center border border-gray-200" title="单张下载">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         </button>
                         <button class="spring-click rm-btn w-8 h-8 rounded-full bg-gray-50 text-textMuted hover:bg-red-50 hover:text-red-500 transition-colors flex items-center justify-center border border-gray-200" title="移除">
@@ -422,7 +368,7 @@
                 fileListContainer.appendChild(div);
             };
 
-            // ✨ 智能文件大小格式化函数
+            // ✨ 更新：智能文件大小格式化，支持 MB 显示
             const formatBytes = (bytes) => {
                 if (bytes === 0) return '0 KB';
                 const mb = 1024 * 1024;
@@ -443,7 +389,6 @@
                     el.querySelector('.opacity-0').classList.remove('opacity-0'); return;
                 }
 
-                // 使用新的智能格式化函数
                 const orig = formatBytes(item.originalSize);
                 const next = formatBytes(item.compressedBlob.size);
                 
@@ -470,6 +415,7 @@
                 btnGroup.classList.remove('opacity-0', 'group-hover:opacity-100');
             };
 
+            // 单图下载
             const triggerDownload = (item) => {
                 const a = document.createElement('a'); 
                 a.href = item.compressedUrl; 
@@ -496,22 +442,57 @@
             dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('drag-active'); };
             dropzone.ondragleave = (e) => { e.preventDefault(); dropzone.classList.remove('drag-active'); };
             dropzone.ondrop = (e) => { e.preventDefault(); dropzone.classList.remove('drag-active'); handleFiles(e.dataTransfer.files); };
-            dropzone.onclick = () => fileInput.click();
             
-            downloadAllBtn.onclick = () => {
-                const btn = downloadAllBtn; const originalHTML = btn.innerHTML;
-                btn.innerHTML = `<span class="shimmer-text" style="color:transparent; background-image:linear-gradient(90deg, #94A3B8 0%, #FFFFFF 50%, #94A3B8 100%);">正在打包下载中...</span>`;
+            // 【修复关键】：删除了 dropzone.onclick = () => fileInput.click(); 
+            // 因为 input 已经铺满了整个区域，原生点击就足够了，不需要 JS 再重复触发。
+            
+            // ✨ 核心修改：真正的 ZIP 打包下载逻辑
+            downloadAllBtn.onclick = async () => {
+                const btn = downloadAllBtn; 
+                const originalHTML = btn.innerHTML;
+                
+                // 按钮显示正在打包状态
+                btn.innerHTML = `<span class="shimmer-text" style="background-image:linear-gradient(90deg, #94A3B8 0%, #FFFFFF 50%, #94A3B8 100%);">正在打包 ZIP...</span>`;
                 btn.disabled = true;
 
-                const doneFiles = filesData.filter(f => f.status === 'done');
-                doneFiles.forEach((f, i) => {
+                try {
+                    const doneFiles = filesData.filter(f => f.status === 'done');
+                    // 实例化 JSZip
+                    const zip = new JSZip();
+                    
+                    // 将所有压缩好的 Blob 文件写入 ZIP 实例中
+                    doneFiles.forEach((f) => {
+                        const ext = f.name.split('.').pop();
+                        const baseName = f.name.replace(/\.[^/.]+$/, "");
+                        const fileName = `${baseName}_lucid.${ext}`;
+                        zip.file(fileName, f.compressedBlob);
+                    });
+
+                    // 异步生成 ZIP 的 Blob 数据
+                    const zipBlob = await zip.generateAsync({ type: "blob" });
+                    const zipUrl = URL.createObjectURL(zipBlob);
+                    
+                    // 触发 ZIP 下载
+                    const a = document.createElement('a');
+                    a.href = zipUrl;
+                    a.download = `Lucid_Studio_Images.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    
+                    // 释放内存
+                    setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
+
+                } catch (error) {
+                    console.error("ZIP 生成失败:", error);
+                    alert("打包失败，请尝试单张下载或刷新页面。");
+                } finally {
+                    // 恢复按钮状态
                     setTimeout(() => { 
-                        triggerDownload(f); 
-                        if (i === doneFiles.length - 1) {
-                            setTimeout(() => { btn.innerHTML = originalHTML; btn.disabled = false; }, 500);
-                        }
-                    }, i * 300);
-                });
+                        btn.innerHTML = originalHTML; 
+                        btn.disabled = false; 
+                    }, 500);
+                }
             };
         });
     </script>
